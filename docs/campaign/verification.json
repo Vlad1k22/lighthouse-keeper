@@ -1,0 +1,161 @@
+{
+  "verified_at": "2026-11-09T03:47:56.791335+03:00",
+  "engine": "Godot 4.7.2 stable",
+  "status": "passed",
+  "passed": 574,
+  "total": 574,
+  "suites": [
+    {
+      "passed": 32,
+      "total": 32,
+      "name": "first_shift"
+    },
+    {
+      "passed": 33,
+      "total": 33,
+      "name": "fishing"
+    },
+    {
+      "passed": 22,
+      "total": 22,
+      "name": "provisions"
+    },
+    {
+      "passed": 6,
+      "total": 6,
+      "name": "spawn_safety"
+    },
+    {
+      "passed": 10,
+      "total": 10,
+      "name": "dock_access"
+    },
+    {
+      "passed": 65,
+      "total": 65,
+      "name": "expedition"
+    },
+    {
+      "passed": 14,
+      "total": 14,
+      "name": "northern_access"
+    },
+    {
+      "passed": 21,
+      "total": 21,
+      "name": "ship_asset"
+    },
+    {
+      "passed": 24,
+      "total": 24,
+      "name": "cabin_asset"
+    },
+    {
+      "passed": 28,
+      "total": 28,
+      "name": "radio_asset"
+    },
+    {
+      "passed": 16,
+      "total": 16,
+      "name": "lighthouse_asset"
+    },
+    {
+      "passed": 14,
+      "total": 14,
+      "name": "lighthouse_interior"
+    },
+    {
+      "passed": 49,
+      "total": 49,
+      "name": "building_interiors"
+    },
+    {
+      "passed": 28,
+      "total": 28,
+      "name": "characters"
+    },
+    {
+      "passed": 28,
+      "total": 28,
+      "name": "first_watch"
+    },
+    {
+      "passed": 29,
+      "total": 29,
+      "name": "first_shift_demo"
+    },
+    {
+      "passed": 13,
+      "total": 13,
+      "name": "game_polish"
+    },
+    {
+      "passed": 19,
+      "total": 19,
+      "name": "backpack_salvage"
+    },
+    {
+      "passed": 123,
+      "total": 123,
+      "name": "campaign"
+    }
+  ],
+  "campaign": {
+    "days": 14,
+    "playable_nights": 13,
+    "authored_goals": 28,
+    "nominal_timer_seconds": 847,
+    "nominal_timer_minutes": "14:07",
+    "journal_entries": 27,
+    "supply_interactions": {
+      "wood": 7,
+      "scrap": 3,
+      "fuel": 1,
+      "cache": 0
+    },
+    "checks": 123
+  },
+  "native_godot_smoke": {
+    "screenshots": [
+      "day-preparation.png",
+      "map-and-plan.png",
+      "night-event.png",
+      "journal-code.png",
+      "radio-code.png",
+      "first-watch-window.png"
+    ],
+    "verified": [
+      "code input Enter and Escape",
+      "map and code modal pause",
+      "mirror double movement",
+      "checkpoint retry and manual slot isolation",
+      "legacy save migration",
+      "14-day dates on map and radio prompt",
+      "first-watch apparition rendered in the cabin cutaway"
+    ]
+  },
+  "campaign_data_sha256": "FCCD5FA04F38E5CB35364EEF809F20B656E4ED2B42500AA5D2B24AF6D07BEAC4",
+  "legacy_campaign": {
+    "days": 30,
+    "playable_nights": 29,
+    "authored_goals": 59,
+    "nominal_timer_seconds": 1901,
+    "nominal_timer_minutes": "31:41",
+    "journal_entries": 73,
+    "supply_interactions": {
+      "wood": 11,
+      "scrap": 4,
+      "fuel": 2,
+      "cache": 0
+    },
+    "checks": 212
+  },
+  "method": "Automated station handlers and authored rewards, without inventory grants. Movement between stations is simulated by placement. Physical routes have separate regression checks. Human playtest duration has not been measured.",
+  "windows_release": {
+    "verified": "Standalone executable starts from its own directory on the development PC",
+    "engine": "Godot 4.7.2",
+    "video": "Native 960 x 600, fullscreen, restored window",
+    "audio": "Native playback of menu, gramophone and ending tracks"
+  }
+}

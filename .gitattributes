@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.gd text eol=lf
+*.gd.uid text eol=lf
+*.godot text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.png binary
+*.jpg binary
+*.pptx binary
+*.docx binary
+*.blend binary
+*.glb binary
