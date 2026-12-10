@@ -30,6 +30,7 @@ var nav := {}                          ## Vector2i → высота земли
 var fade: ColorRect
 var caption: Label
 var failures := 0
+var handoff := false                   ## «последний день»: игра сразу отдаётся игроку, без автопилота
 
 static func flag_path() -> String:
 	return OS.get_executable_path().get_base_dir().path_join(FLAG)
@@ -123,7 +124,7 @@ func _process(delta: float) -> void:
 		cursor_shown = false
 	cursor.queue_redraw()
 	# страховка: ролик не должен закончиться смертью смотрителя
-	if game.playing and game.health < 38.0:
+	if not handoff and game.playing and game.health < 38.0:
 		game.health = 38.0
 
 # ================================================================ ввод
@@ -692,6 +693,9 @@ func fish_once() -> bool:
 # ================================================================ сценарий
 func _run() -> void:
 	await frames(2)
+	if scenario == "lastday":
+		await _handoff_last_day()
+		return
 	build_nav()
 	match scenario:
 		"probe":
@@ -1342,6 +1346,25 @@ func scene_final_day() -> void:
 	await wait(4.0)
 	await until(func(): return not (is_instance_valid(game.album) and game.album.visible), 60.0)
 	await wait(6.0)
+
+## Запуск «сразу последний день» (Play_Last_Day.bat): готовим день 14 и отдаём управление игроку.
+func _handoff_last_day() -> void:
+	handoff = true
+	cursor_shown = false
+	fade.color.a = 1.0
+	if is_instance_valid(game.splash):
+		game.splash.queue_free()
+	game.tutorial.enabled = false
+	game.start_or_resume()
+	game.tutorial.stop()
+	await frames(3)
+	game.photo.has_camera = true
+	_prepare_last_day()
+	game.hours_per_second = 0.055
+	await frames(2)
+	await fade_to(0.0, 1.0)
+	note("последний день: управление у игрока")
+	status()
 
 func _prepare_last_day() -> void:
 	var c = game.campaign
