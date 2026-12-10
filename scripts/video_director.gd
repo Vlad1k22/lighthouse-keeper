@@ -706,6 +706,13 @@ func _run() -> void:
 	if scenario == "day13":
 		await _handoff_day13()
 		return
+	if scenario == "memtest":
+		game.start_or_resume()
+		await frames(5)
+		game.photo.has_camera = true
+		await _make_memories()
+		get_tree().quit()
+		return
 	if scenario == "day13test":
 		await _handoff_day13()
 		var c = game.campaign
@@ -1457,6 +1464,7 @@ func _handoff_day13() -> void:
 	game.expedition.update_visuals()
 	game.lighthouse_on = true
 	game.beacon.set_powered(true)
+	await _make_memories()
 	slow_days = true
 	game.min_health = 20.0
 	await frames(2)
@@ -1464,6 +1472,86 @@ func _handoff_day13() -> void:
 	game.notify("День 13 · %s. %s" % [c.entry().title, c.entry().brief], 11)
 	note("день 13: управление у игрока")
 	status()
+
+## Снимки «прошлых» смен для финального слайд-шоу: фото-моменты дней 2–12 и селфи у маяка.
+## Снимаются за чёрной шторкой отдельной камерой (в кадр не попадает интерфейс).
+const MEMORY_SHOTS := [
+	{"id":"rainbow", "day":2, "hour":10.0, "stand":Vector3(19.8, 1, 5.3), "title":"Радуга над морем"},
+	{"id":"seals", "day":3, "hour":11.5, "stand":Vector3(15.8, 1, -8.6), "title":"Тюлени на камнях"},
+	{"id":"whale", "day":5, "hour":15.0, "stand":Vector3(18.5, 1, -17.5), "title":"Кит у горизонта", "cam":Vector3(35.0, 2.2, -27.5), "look":Vector3(48, 1.2, -34)},
+	{"id":"lighthouse", "day":6, "hour":18.6, "stand":Vector3(-7.2, 1, -1.8), "title":"селфи у маяка", "selfie":true, "look":Vector3(-9, 6, -4.4)},
+	{"id":"cranes", "day":9, "hour":13.0, "stand":Vector3(6.5, 1, 4.3), "title":"Журавлиный клин", "cam":Vector3(2.0, 14.0, -6.0)},
+	{"id":"aurora", "day":12, "hour":19.4, "stand":Vector3(2.0, 1, -26.0), "title":"Северное сияние", "cam":Vector3(10.0, 3.0, -46.0), "look":Vector3(-6, 13, -90)},
+]
+
+func _make_memories() -> void:
+	var ph = game.photo
+	if fast:
+		return   # без видеокарты снимать нечего
+	var c = game.campaign
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1280, 800)
+	vp.world_3d = get_viewport().world_3d
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.msaa_3d = Viewport.MSAA_4X
+	add_child(vp)
+	var cam := Camera3D.new()
+	cam.fov = 55
+	cam.near = .08
+	cam.far = 600
+	vp.add_child(cam)
+	cam.current = true
+	var keep_clock: float = float(c.state.day_clock)
+	var STATION_SCRIPT = load("res://scripts/interactable.gd")
+	STATION_SCRIPT.hide_markers = true
+	c.state.dusk_warned = true
+	var dir := "user://photos/%s" % ph.run_id
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	for shot in MEMORY_SHOTS:
+		var spec: Dictionary = {}
+		for m in ph.MOMENTS:
+			if m.id == shot.id:
+				spec = m
+		var node: Node3D = ph._build_moment(spec) if not spec.is_empty() else null
+		c.state.day_clock = (float(shot.hour) - 7.0) / 12.5 * 75.0
+		var g: Variant = game.night_raids.ground_at(shot.stand)
+		var stand: Vector3 = (g as Vector3) if g != null else shot.stand
+		game.player.global_position = stand + Vector3(0, .05, 0)
+		game.player.velocity = Vector3.ZERO
+		var head := stand + Vector3(0, 1.55, 0)
+		var target: Vector3 = shot.get("look", spec.get("at", head + Vector3.FORWARD))
+		if bool(shot.get("selfie", false)):
+			var away := (target - head)
+			away.y = 0
+			away = away.normalized()
+			game.player.get_node("Visual").rotation.y = atan2(-away.x, -away.z)
+			# камера перед лицом, маяк за спиной; смотритель в нижней трети кадра
+			cam.fov = 64
+			cam.global_position = head - away * 1.8 + Vector3(0, .15, 0)
+			cam.look_at(head + away * 1.0 + Vector3(0, .25, 0), Vector3.UP)
+		else:
+			cam.fov = 55
+			cam.global_position = shot.get("cam", head + Vector3(0, .1, 0))
+			cam.look_at(target, Vector3.UP)
+		await frames(10)
+		await RenderingServer.frame_post_draw
+		var tex := vp.get_texture()
+		var image: Image = tex.get_image() if tex != null else null
+		if image != null and not image.is_empty():
+			var path := "%s/photo_%02d.png" % [dir, ph.photos.size() + 1]
+			image.save_png(path)
+			ph.photos.append({"path":path, "caption":"День %02d · %s · %s" % [int(shot.day), ("вечер" if float(shot.hour) > 18.0 else "день"), String(shot.title)],
+				"day":int(shot.day), "selfie":bool(shot.get("selfie", false)), "moment":(String(shot.id) if not spec.is_empty() else "")})
+		if not spec.is_empty():
+			ph.moments_done[spec.id] = "taken"
+		if is_instance_valid(node):
+			node.queue_free()
+	STATION_SCRIPT.hide_markers = false
+	ph.moment_clock = 0.0
+	c.state.day_clock = keep_clock
+	c.state.dusk_warned = false
+	vp.queue_free()
+	note("снимков в альбоме: %d" % ph.photos.size())
 
 func _prepare_last_day() -> void:
 	var c = game.campaign
