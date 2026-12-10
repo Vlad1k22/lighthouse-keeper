@@ -260,7 +260,7 @@ func run() -> void:
 	if game.journal_open: game.close_journal()
 	game.exit_building()
 	game.enter_building("cabin")
-	game.player.position = game.building_interiors.ROOMS.cabin.origin + Vector3(-2.0, .04, .55)
+	game.player.position = game.building_interiors.ROOMS.cabin.origin + Vector3(-.05, .04, -1.05)
 	check(game.building_interiors.instances["cabin"].has_node("Poster") and game.extras.nearby() == "poster", "The island poster hangs in the cabin")
 	game.extras.interact()
 	check("poster" in game.journal_entries and game.viewer.visible and game.viewer.title.contains("ПЛАКАТ"), "The poster opens as a close-up and becomes a journal find")

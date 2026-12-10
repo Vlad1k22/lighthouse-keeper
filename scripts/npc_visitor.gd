@@ -87,8 +87,10 @@ func _build_boat() -> void:
 	boat.rotation.y = 0.0
 	Geo.box(boat, "Hull", Vector3(0, .12, 0), Vector3(1.5, .42, 3.4), Color("8a2f24"))
 	Geo.box(boat, "Bow", Vector3(0, .2, -1.95), Vector3(1.0, .36, .6), Color("8a2f24"))
-	Geo.box(boat, "Rail", Vector3(0, .35, 0), Vector3(1.56, .06, 3.46), Color("e7e0cf"))
-	Geo.box(boat, "Deck", Vector3(0, .3, .2), Vector3(1.3, .04, 2.8), Color("6b5034"))
+	for side in [-1.0, 1.0]:
+		Geo.box(boat, "RailSide", Vector3(side * .75, .36, 0), Vector3(.08, .08, 3.46), Color("e7e0cf"))
+	Geo.box(boat, "RailStern", Vector3(0, .36, 1.69), Vector3(1.56, .08, .08), Color("e7e0cf"))
+	Geo.box(boat, "Deck", Vector3(0, .345, .2), Vector3(1.36, .03, 2.9), Color("6b5034"))
 	Geo.box(boat, "Seat", Vector3(0, .48, .9), Vector3(1.3, .08, .35), Color("5b4029"))
 	Geo.box(boat, "Motor", Vector3(0, .6, 1.85), Vector3(.35, .6, .35), Color("2b2f33"))
 	Geo.box(boat, "Name", Vector3(.79, .2, -.6), Vector3(.02, .16, .9), Color("e7e0cf"))
@@ -112,6 +114,11 @@ func _build_person() -> void:
 		# жёлтая штормовка: свои копии материалов, чтобы не перекрасить смотрителя
 		for mesh in model.find_children("*", "MeshInstance3D", true, false):
 			var m := mesh as MeshInstance3D
+			if m.material_override is BaseMaterial3D:
+				var whole := m.material_override.duplicate() as BaseMaterial3D
+				whole.albedo_color = whole.albedo_color * Color(1.0, .86, .42)
+				m.material_override = whole
+				continue
 			for i in m.mesh.get_surface_count():
 				var src := m.get_active_material(i) as BaseMaterial3D
 				if src == null:
@@ -121,10 +128,12 @@ func _build_person() -> void:
 				m.set_surface_override_material(i, copy)
 		motion.bind(model)
 		motion.play("watch" if motion.animator != null and motion.animator.has_animation("watch") else "idle")
+	# жёлтая штормовка поверх куртки — видно издалека
+	Geo.cylinder(holder, "Raincoat", Vector3(0, 1.08, 0), .25, .78, Color("e0b12a"), .19)
 	# зюйдвестка
 	var hat := Geo.sphere(holder, "SouWester", Vector3(0, 1.78, 0), Vector3(.42, .2, .46), Color("e3b62e"))
 	hat.rotation.x = -.15
-	Geo.box(holder, "Brim", Vector3(0, 1.72, .08), Vector3(.56, .03, .62), Color("d9a923"))
+	Geo.cylinder(holder, "Brim", Vector3(0, 1.72, .04), .3, .025, Color("d9a923"))
 	label = Label3D.new()
 	label.text = "◆ Валентина · рыбачка"
 	label.font_size = 26

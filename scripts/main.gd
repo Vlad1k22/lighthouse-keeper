@@ -56,6 +56,7 @@ var photo: Control
 var album: Control
 var viewer: Control
 var npc: Node3D                 ## v1.3.3: рыбачка Валентина (NPC с диалогом и обменом)
+var splash: CanvasLayer         ## v1.3.3: стартовые экраны
 ## Итог мини-игры, которая привела к действию: "done", для жарки — "perfect" / "ok" / "burnt".
 var minigame_result := ""
 var night_report := ""
@@ -379,6 +380,12 @@ func _ready() -> void:
 		camera.look_at(camera_focus)
 		camera.size = camera_zoom
 	update_atmosphere()
+	# v1.3.3 · стартовые экраны: движок → команда → название (не в тестах и не при съёмке превью)
+	var args := OS.get_cmdline_user_args()
+	if DisplayServer.get_name() != "headless" and capture_path.is_empty() and not playing and not "--no-splash" in args and not "--splash-off" in OS.get_cmdline_args():
+		splash = preload("res://scripts/splash_screens.gd").new()
+		splash.name = "SplashScreens"
+		add_child(splash)
 
 func start_or_resume() -> void:
 	if playing and paused and not finished:

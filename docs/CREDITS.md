@@ -1,5 +1,11 @@
 # Материалы и источники
 
+## Фотограмметрия, логотип движка, NPC — v1.3.3
+
+- Раковина морского ушка (`assets/models/photogrammetry/abalone_shell.glb`) — фотограмметрический скан **Abby Crawford**, материалы **Eric Chadwick**, лицензия **CC BY 4.0**, из [Khronos glTF-Sample-Assets / IridescenceAbalone](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/IridescenceAbalone).
+- Логотип Godot на стартовом экране (`assets/ui/godot_logo.png`) — автор **Andrea Calabró**, лицензия **CC BY 4.0**, из репозитория [godotengine/godot](https://github.com/godotengine/godot).
+- Тюлени и лодка Валентины собраны кодом (`scripts/seal_model.gd`, `scripts/npc_visitor.gd`). Реплики Валентины синтезированы Piper (`ru-irinia-medium`) и обработаны под рупор: `tools/voice/npc_lines.json`.
+
 ## Персонажи
 
 Смотритель, Тень и Утопленник сделаны в Blender через MCP по [референсам проекта](art/characters/README.md). Референсы получены встроенным генератором изображений; игровые меши, скелеты и движения созданы отдельно в Blender.
