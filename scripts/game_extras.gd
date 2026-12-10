@@ -28,7 +28,7 @@ const CREW_LOG_AT := Vector3(1.52,.68,1.93)
 const SIGN_AT := Vector3(15.1, 1, 2.75)
 ## Где стоять, чтобы взаимодействовать: комната → [id, локальная точка, радиус].
 const SPOTS := {
-	"cabin": [["gramophone", GRAMOPHONE_AT, .91], ["poster", Vector3(-.05, 0, -1.05), .42], ["shell_shelf", Vector3(-1.8, 0, .5), .5]],
+	"cabin": [["gramophone", GRAMOPHONE_AT, .91], ["poster", Vector3(-.05, 0, -1.05), .42], ["shell_shelf", Vector3(-1.8, 0, .5), .5], ["samovar", Vector3(2.0, 0, -.05), .5]],
 	"radio": [["forecast", Vector3(-1.75, 0, .62), .8]],
 	"ship": [["crew_log", CREW_LOG_AT, .91], ["captain", Vector3(-1.62, 0, -1.05), .8]],
 }
@@ -43,6 +43,7 @@ const STORIES := {
 	"forecast": {"title":"Метеодоска радиостанции", "text":"Мелом выведены даты, стрелки ветра и пометки на полях — прежний радист каждое утро записывал, чего ждать ночью.\n\nПоследняя строчка: «Сводку читать каждый день. Знать, что идёт, — уже половина обороны».\n\nПрочитанная сводка: +8 к рассудку, этой ночью фонарь заряжается быстрее."},
 	"shell": {"title":"Раковина морского ушка", "text":"Перламутровая раковина морского ушка (галиотис) — их здесь не водится: течение принесло её издалека. Изнутри она переливается, как северное сияние.\n\nЕсли приложить её к уху, шумит море — то, которое никогда не кончится. Раковина стоит на сундуке в хижине: раз в день она успокаивает (+рассудок).\n\nЭто настоящий 3D-скан, сделанный фотограмметрией. Скан — Abby Crawford, материалы — Eric Chadwick, CC BY 4.0."},
 	"npc_valya": {"title":"Валентина с «Чайки»", "text":"Рыбачка с сейнера «Чайка». Через день, днём, её лодка стоит у восточного причала (дни 2, 4, 6, 8, 10, 12).\n\nМеняет рыбу: две — на фляжку масла, три — на канистру солярки (раз в визит). Знала прежнего смотрителя и подскажет, как пережить ночь."},
+	"samovar": {"title":"Самовар", "text":"Тульский самовар прежнего смотрителя — медный, с вмятиной на боку и заварочным чайником сверху. На донце выбито: «Тула. 1958».\n\nЧай с чабрецом греет лучше печки. Раз в день: +8 к рассудку."},
 	"hayday": {"title":"Табличка у грядок", "text":"«HAY DAY · Ферма смотрителя». Петух на табличке улыбается так, будто знает про вас всё.\n\nСнизу нацарапано: «Заказ для грузовика: 3 моркови, 2 репы. Срок — до шторма. Монет не будет».\n\nКажется, прежний смотритель очень скучал по большой земле."},
 }
 var game: Node
@@ -52,6 +53,7 @@ var forecast_day := -1
 var captain_day := -1
 var captain_calls := 0
 var visited: Array[String] = []
+var tea_day := -1
 var shell_found := false
 var shell_day := -1
 var shell_node: Node3D
@@ -145,6 +147,7 @@ func install_room(id: String, room: Node3D) -> void:
 		"cabin":
 			install_cabin(room)
 			_place_shelf_shell(room)
+			_place_samovar(room)
 			if not room.has_node("Poster"):
 				var poster := Node3D.new()
 				poster.name = "Poster"
@@ -177,6 +180,81 @@ func install_room(id: String, room: Node3D) -> void:
 				room.add_child(frame)
 				Geo.box(frame, "Backing", Vector3(-2.265, 1.47, -1.05), Vector3(.03, .6, .7), Color("3b2a18"))
 				_picture(frame, CAPTAIN_TEX, Vector3(-2.245, 1.47, -1.05), Vector2(.66, .56), PI*.5, .1)
+
+## v1.3.3 · Самовар на чайном столике у печи: «заварить чай» — +8 рассудка раз в день.
+func _place_samovar(room: Node3D) -> void:
+	if room.has_node("Samovar"):
+		return
+	var root := Node3D.new()
+	root.name = "Samovar"
+	root.position = Vector3(2.72, 0, -.05)
+	root.rotation.y = -PI / 2   # кран смотрит в комнату
+	room.add_child(root)
+	var wood := Color("6a4a2c")
+	var brass := Color("c08a35")
+	Geo.box(root, "TableTop", Vector3(0, .53, 0), Vector3(.62, .05, .56), wood, true)
+	for x in [-.25, .25]:
+		for z in [-.21, .21]:
+			Geo.box(root, "Leg", Vector3(x, .26, z), Vector3(.05, .52, .05), wood.darkened(.2))
+	Geo.box(root, "Cloth", Vector3(0, .558, 0), Vector3(.5, .006, .44), Color("b9473a"))
+	Geo.cylinder(root, "Base", Vector3(0, .6, 0), .12, .07, brass.darkened(.15), .09)
+	Geo.cylinder(root, "Neck", Vector3(0, .66, 0), .06, .06, brass.darkened(.1))
+	Geo.cylinder(root, "Body", Vector3(0, .8, 0), .15, .24, brass, .13)
+	Geo.cylinder(root, "Crown", Vector3(0, .935, 0), .1, .04, brass.darkened(.05), .07)
+	Geo.cylinder(root, "Chimney", Vector3(0, 1.0, 0), .035, .1, Color("3b3b3b"))
+	Geo.box(root, "Tap", Vector3(0, .72, .17), Vector3(.03, .03, .08), brass.darkened(.25))
+	Geo.box(root, "TapKey", Vector3(0, .745, .2), Vector3(.06, .015, .015), Color("2a2a2a"))
+	for side in [-1.0, 1.0]:
+		Geo.box(root, "Handle", Vector3(side * .17, .86, 0), Vector3(.05, .025, .025), Color("2a2a2a"))
+	var pot := Geo.sphere(root, "Teapot", Vector3(0, 1.08, 0), Vector3(.14, .1, .14), Color("eef0f3"))
+	pot.name = "Teapot"
+	Geo.box(root, "PotSpout", Vector3(.09, 1.09, 0), Vector3(.06, .02, .02), Color("eef0f3"))
+	Geo.sphere(root, "PotPattern", Vector3(0, 1.08, .065), Vector3(.05, .04, .02), Color("2f5fb3"))
+	for i in 2:
+		Geo.cylinder(root, "Cup", Vector3(-.2 + i * .4, .6, .14), .035, .05, Color("eef0f3"), .03)
+	var steam := CPUParticles3D.new()
+	steam.name = "Steam"
+	steam.emitting = false
+	steam.one_shot = true
+	steam.amount = 24
+	steam.lifetime = 1.6
+	steam.explosiveness = .2
+	steam.direction = Vector3.UP
+	steam.spread = 12
+	steam.initial_velocity_min = .25
+	steam.initial_velocity_max = .45
+	steam.gravity = Vector3(0, .05, 0)
+	steam.scale_amount_min = .5
+	steam.scale_amount_max = 1.2
+	var puff := SphereMesh.new()
+	puff.radius = .04
+	puff.height = .08
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1, 1, 1, .35)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	puff.material = mat
+	steam.mesh = puff
+	steam.position = Vector3(0, 1.12, 0)
+	root.add_child(steam)
+
+func brew_tea() -> void:
+	var first: bool = tea_day != game.day
+	if first:
+		tea_day = game.day
+		game.sanity = minf(100, game.sanity + 8)
+	_story_once_quiet("samovar")
+	var room: Node3D = game.building_interiors.instances.get("cabin")
+	if is_instance_valid(room) and room.has_node("Samovar/Steam"):
+		(room.get_node("Samovar/Steam") as CPUParticles3D).restart()
+	game.sound.interact("cook")
+	game.player.play_gesture("interact")
+	game.alert("ЧАЙ ИЗ САМОВАРА", ("Горячий чай с чабрецом — как дома.  ·  +8 рассудок" if first else "Ещё чашку? Рассудок уже на месте."), 4.0)
+	game.interaction_cooldown = .6
+
+func _story_once_quiet(id: String) -> void:
+	if id not in game.journal_entries:
+		game.journal_entries.append(id)
 
 func _place_shelf_shell(room: Node3D) -> void:
 	if not shell_found or room.has_node("ShelfShell"):
@@ -282,6 +360,8 @@ func prompt() -> String:
 			return "[E] Осмотреть табличку фермы"
 		"npc":
 			return game.npc.prompt()
+		"samovar":
+			return "[E] Заварить чай из самовара" + ("" if tea_day == game.day else " · +рассудок")
 		"shell_beach":
 			return "[E] Поднять раковину (3D-скан · фотограмметрия)"
 		"shell_shelf":
@@ -319,6 +399,9 @@ func interact() -> bool:
 			return true
 		"npc":
 			game.npc.talk()
+			return true
+		"samovar":
+			brew_tea()
 			return true
 		"shell_beach":
 			take_shell()
@@ -421,7 +504,7 @@ func salute_captain() -> void:
 	game.interaction_cooldown = .5
 
 func save_data() -> Dictionary:
-	return {"forecast_day":forecast_day, "captain_day":captain_day, "shell_found":shell_found, "shell_day":shell_day}
+	return {"forecast_day":forecast_day, "captain_day":captain_day, "shell_found":shell_found, "shell_day":shell_day, "tea_day":tea_day}
 
 func restore(data: Dictionary) -> void:
 	forecast_day = int(data.get("forecast_day", -1))
@@ -429,6 +512,7 @@ func restore(data: Dictionary) -> void:
 	captain_calls = 0
 	shell_found = bool(data.get("shell_found", false))
 	shell_day = int(data.get("shell_day", -1))
+	tea_day = int(data.get("tea_day", -1))
 	if is_instance_valid(game) and is_instance_valid(game.world):
 		_place_beach_shell(game.world)
 		if game.building_interiors.instances.has("cabin"):

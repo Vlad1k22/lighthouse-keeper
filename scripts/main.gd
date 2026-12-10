@@ -32,6 +32,7 @@ const SAVE_POINTS = preload("res://scripts/save_points.gd")
 const SUPPLIES = preload("res://scripts/supplies.gd")
 const ESCALATION = preload("res://scripts/escalation.gd")
 const SMALL_SCARES = preload("res://scripts/small_scares.gd")
+const VIDEO_DIRECTOR = preload("res://scripts/video_director.gd")
 const TUTORIAL = preload("res://scripts/tutorial.gd")
 const DIFFICULTY = preload("res://scripts/difficulty.gd")
 const ACHIEVEMENTS = preload("res://scripts/achievements.gd")
@@ -164,6 +165,10 @@ const STORIES := {
 }
 
 func _ready() -> void:
+	# v1.3.3 · запись геймплейного ролика: флаг record_video.cfg рядом с exe перезапускает игру
+	# в режиме Movie Maker с автопилотом-«режиссёром» (scripts/video_director.gd).
+	if VIDEO_DIRECTOR.relaunch_for_recording():
+		return
 	first_shift_demo.game = self
 	survival.game = self
 	survival.reset()
@@ -386,6 +391,11 @@ func _ready() -> void:
 		splash = preload("res://scripts/splash_screens.gd").new()
 		splash.name = "SplashScreens"
 		add_child(splash)
+	if VIDEO_DIRECTOR.requested():
+		var director: Node = VIDEO_DIRECTOR.new()
+		director.name = "VideoDirector"
+		add_child(director)
+		director.setup(self)
 
 func start_or_resume() -> void:
 	if playing and paused and not finished:
