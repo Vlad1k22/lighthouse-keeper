@@ -107,6 +107,7 @@ var target_zoom := 25.0
 var beacon: Node3D
 var barricade: Node3D
 var capture_path := ""
+var min_health := 0.0   ## > 0 только при запуске для записи ролика (Play_Day13.bat): смотритель не погибает
 var capture_frames := 0
 var coastal_life: Node3D
 var journal_open := false
@@ -611,6 +612,8 @@ func _process(delta: float) -> void:
 			night_spawned = false
 			if hour >= 6 and hour < 20:
 				expedition.dawn()
+		if min_health > 0 and health < min_health:
+			health = min_health
 		if health <= 0:
 			finish_shift(false)
 		interaction_cooldown = maxf(0, interaction_cooldown - delta)

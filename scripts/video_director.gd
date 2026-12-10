@@ -31,6 +31,7 @@ var fade: ColorRect
 var caption: Label
 var failures := 0
 var handoff := false                   ## «последний день»: игра сразу отдаётся игроку, без автопилота
+var slow_days := false                 ## день 13: светлое время длиннее, ночь — в обычном темпе
 
 static func flag_path() -> String:
 	return OS.get_executable_path().get_base_dir().path_join(FLAG)
@@ -126,6 +127,12 @@ func _process(delta: float) -> void:
 	# страховка: ролик не должен закончиться смертью смотрителя
 	if not handoff and game.playing and game.health < 38.0:
 		game.health = 38.0
+	# запуск с 13-го дня для записи: смотритель может упасть до 20 здоровья, но не погибнуть
+	if handoff and game.playing and not game.finished and game.health < 20.0:
+		game.health = 20.0
+	if slow_days and game.playing:
+		# днём ~5 минут на задачи, ночью — обычная скорость
+		game.hours_per_second = 0.055 if bool(game.campaign.state.night) else 0.055 * 75.0 / 300.0
 
 # ================================================================ ввод
 func _key_event(code: int, pressed: bool) -> void:
@@ -695,6 +702,33 @@ func _run() -> void:
 	await frames(2)
 	if scenario == "lastday":
 		await _handoff_last_day()
+		return
+	if scenario == "day13":
+		await _handoff_day13()
+		return
+	if scenario == "day13test":
+		await _handoff_day13()
+		var c = game.campaign
+		c.open_code()
+		note("код 314: %s" % str(c.submit_code("314")))
+		note("путевой лист: %s" % str(c.intercept("ship_helm")))
+		status()
+		await wait(2.0)
+		note("ночь: %s, %s" % [str(c.state.night), game.campaign.entry().night.kind])
+		c.state.day_clock = 74.0
+		await until(func(): return bool(c.state.night), 30.0)
+		note("ночь началась: %s, обрыв %s, маяк %s" % [str(c.state.night), str(c.state.blackout), str(game.lighthouse_on)])
+		note("генератор: %s, выбор открыт %s" % [str(c.intercept("beacon")), str(game.lore.choice_open())])
+		game.lore.choose("light")
+		await wait(1.0)
+		note("после выбора: маяк %s, финал %s" % [str(game.lighthouse_on), str(game.finished)])
+		c.confirm_night_radio()
+		note("радио: событие %s" % str(c.state.event_done))
+		for k in 8:
+			await wait(10.0)
+			note("ночь: часы %.1f, здоровье %d, завершено %s, фонарь %s, масло %d, событие %s, «%s», день %d" % [float(c.state.night_clock), int(game.health), str(game.finished), str(game.player.lantern_on), int(game.lantern_oil), str(c.state.event_done), c.prep_missing(), game.day])
+		status()
+		get_tree().quit()
 		return
 	build_nav()
 	match scenario:
@@ -1364,6 +1398,71 @@ func _handoff_last_day() -> void:
 	await frames(2)
 	await fade_to(0.0, 1.0)
 	note("последний день: управление у игрока")
+	status()
+
+## Запуск с 13-го (предпоследнего) дня (Play_Day13.bat): дни 1–12 считаются пройденными,
+## журнал с цифрами кода заполнен. Игрок проходит день 13, последнюю ночь с выбором концовки и день 14.
+func _handoff_day13() -> void:
+	handoff = true
+	cursor_shown = false
+	fade.color.a = 1.0
+	if is_instance_valid(game.splash):
+		game.splash.queue_free()
+	game.tutorial.enabled = false
+	game.start_or_resume()
+	game.tutorial.stop()
+	await frames(3)
+	var c = game.campaign
+	var exp: Dictionary = game.expedition.state
+	for flag in ["tools", "battery", "pump", "signal", "hull", "engine", "cache"]:
+		exp[flag] = true
+	exp.scrap = 4
+	game.photo.has_camera = true
+	game.inventory.fuel = 1          # +2 канистры за путевой лист = 3 для бака катера
+	game.inventory.wood = 4
+	game.inventory.stone = 2
+	for i in 4:
+		var fish: Dictionary = game.PROVISIONS.catch_for("cod", 900) if game.PROVISIONS.has_method("catch_for") else {"kind":"fish", "species":"cod", "name":"Треска", "rarity":"common", "weight":900}
+		game.food_items.append(game.PROVISIONS.crafted(fish, "smoked", true))
+	game.sync_provisions()
+	game.clear_enemies()
+	# журнал: записи прошлых смен, в том числе три цифры кода (дни 5, 8, 11)
+	for d in range(1, 13):
+		var shift: Dictionary = c.shifts[d - 1]
+		for i in shift.goals.size():
+			var id := "c:%d:%d" % [d, i]
+			if not str(shift.goals[i].story).is_empty() and id not in game.journal_entries:
+				game.journal_entries.append(id)
+		if "n:%d" % d not in game.journal_entries:
+			game.journal_entries.append("n:%d" % d)
+	if "c:code" not in game.journal_entries:
+		game.journal_entries.append("c:code")
+	c.state.completed_days = range(1, 13)
+	game.day = 13
+	c.ensure_day()
+	c.state.night = false
+	c.state.beacon_charge = 2
+	game.hour = 8.0
+	game.lighthouse_on = true
+	game.beacon.set_powered(true)
+	game.barricade_built = true
+	game.fuel_found = true
+	game.health = 100
+	game.hunger = 90
+	game.sanity = 90
+	game.player.global_position = Vector3(6.5, 1.2, 4.3)
+	game.player.velocity = Vector3.ZERO
+	game.camera_focus = game.player.global_position
+	game.expedition.dawn()
+	game.expedition.update_visuals()
+	game.lighthouse_on = true
+	game.beacon.set_powered(true)
+	slow_days = true
+	game.min_health = 20.0
+	await frames(2)
+	await fade_to(0.0, 1.0)
+	game.notify("День 13 · %s. %s" % [c.entry().title, c.entry().brief], 11)
+	note("день 13: управление у игрока")
 	status()
 
 func _prepare_last_day() -> void:
